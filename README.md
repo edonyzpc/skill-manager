@@ -33,11 +33,16 @@ target/release/skill-manager
 
 ## Release
 
-Push a version tag to build and publish GitHub Release artifacts:
+Create and push a version tag to build and publish GitHub Release artifacts:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+make release TAG=v0.1.0
+```
+
+To re-run the workflow for an existing remote tag:
+
+```bash
+make release-dispatch TAG=v0.1.0
 ```
 
 The release workflow builds:
