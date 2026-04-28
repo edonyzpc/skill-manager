@@ -693,27 +693,17 @@ impl App {
 
     fn target_for_new_skill(&self, skill_id: &str) -> Option<crate::core::Target> {
         let repo_path = self.repo_path.as_deref()?;
-        match self.selected_target {
-            0 => Some(target_for(repo_path, AgentId::Codex, Scope::Global, skill_id)),
-            1 => Some(target_for(repo_path, AgentId::Claude, Scope::Global, skill_id)),
-            2 => self.project_path.as_ref().map(|project| {
-                target_for(
-                    repo_path,
-                    AgentId::Codex,
-                    Scope::Project(project.clone()),
-                    skill_id,
-                )
-            }),
-            3 => self.project_path.as_ref().map(|project| {
-                target_for(
-                    repo_path,
-                    AgentId::Claude,
-                    Scope::Project(project.clone()),
-                    skill_id,
-                )
-            }),
-            _ => None,
+        let target_index = self.selected_target;
+        if target_index >= self.target_count() {
+            return None;
         }
+        let agent = AgentId::ALL.get(target_index % AgentId::ALL.len())?;
+        let scope = if target_index < AgentId::ALL.len() {
+            Scope::Global
+        } else {
+            Scope::Project(self.project_path.as_ref()?.clone())
+        };
+        Some(target_for(repo_path, *agent, scope, skill_id))
     }
 
     fn move_up(&mut self) {
@@ -768,7 +758,8 @@ impl App {
     }
 
     fn target_count(&self) -> usize {
-        if self.project_path.is_some() { 4 } else { 2 }
+        let scope_count = if self.project_path.is_some() { 2 } else { 1 };
+        AgentId::ALL.len() * scope_count
     }
 
     fn clamp_selection(&mut self) {
@@ -809,12 +800,12 @@ pub struct HealthIssue {
 fn target_order(record: &TargetRecord) -> usize {
     let scope_offset = match record.target.scope {
         Scope::Global => 0,
-        Scope::Project(_) => 2,
+        Scope::Project(_) => AgentId::ALL.len(),
     };
-    let agent_offset = match record.target.agent {
-        AgentId::Codex => 0,
-        AgentId::Claude => 1,
-    };
+    let agent_offset = AgentId::ALL
+        .iter()
+        .position(|agent| *agent == record.target.agent)
+        .expect("agent not in AgentId::ALL");
     scope_offset + agent_offset
 }
 
@@ -1004,6 +995,7 @@ fn looks_like_project(path: &Path) -> bool {
     path.join(".git").exists()
         || path.join(".codex").exists()
         || path.join(".claude").exists()
+        || path.join(".gemini").exists()
         || path.join("Cargo.toml").exists()
         || path.join("package.json").exists()
         || path.join("pyproject.toml").exists()
@@ -1085,6 +1077,34 @@ mod tests {
 
         app.move_up();
         assert_eq!(app.selected_skill, app.filtered_skill_indices().len() - 1);
+    }
+
+    #[test]
+    fn new_skill_target_selection_includes_gemini() {
+        let temp = TempDir::new("new-skill-targets");
+        let repo = temp.path().join("repo");
+        let project = temp.path().join("project");
+        fs::create_dir_all(repo.join("skills")).unwrap();
+        fs::create_dir_all(&project).unwrap();
+
+        let mut app = App::new();
+        app.open_repo(repo).unwrap();
+
+        app.selected_target = 2;
+        let global = app.target_for_new_skill("draft").unwrap();
+        assert_eq!(global.agent, AgentId::Gemini);
+        assert!(matches!(global.scope, Scope::Global));
+        assert!(global.skill_path.ends_with(".gemini/skills/draft"));
+
+        app.project_path = Some(project.clone());
+        app.selected_target = 5;
+        let project_target = app.target_for_new_skill("draft").unwrap();
+        assert_eq!(project_target.agent, AgentId::Gemini);
+        assert_eq!(project_target.scope, Scope::Project(project.clone()));
+        assert_eq!(
+            project_target.skill_path,
+            project.join(".gemini/skills/draft")
+        );
     }
 
     #[test]

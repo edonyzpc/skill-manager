@@ -316,13 +316,33 @@ mod tests {
         let project = PathBuf::from("/tmp/project");
         let global = target_for(Path::new("/repo"), AgentId::Codex, Scope::Global, "draft");
         assert!(global.skill_path.ends_with(".codex/skills/draft"));
+        let gemini_global = target_for(
+            Path::new("/repo"),
+            AgentId::Gemini,
+            Scope::Global,
+            "draft",
+        );
+        assert!(gemini_global.skill_path.ends_with(".gemini/skills/draft"));
         let project_target = target_for(
             Path::new("/repo"),
             AgentId::Claude,
             Scope::Project(project.clone()),
             "draft",
         );
-        assert_eq!(project_target.skill_path, project.join(".claude/skills/draft"));
+        assert_eq!(
+            project_target.skill_path,
+            project.join(".claude/skills/draft")
+        );
+        let gemini_project = target_for(
+            Path::new("/repo"),
+            AgentId::Gemini,
+            Scope::Project(project.clone()),
+            "draft",
+        );
+        assert_eq!(
+            gemini_project.skill_path,
+            project.join(".gemini/skills/draft")
+        );
     }
 
     #[test]

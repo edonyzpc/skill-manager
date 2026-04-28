@@ -15,15 +15,21 @@ pub struct Skill {
 pub enum AgentId {
     Codex,
     Claude,
+    Gemini,
 }
 
 impl AgentId {
-    pub const ALL: [AgentId; 2] = [AgentId::Codex, AgentId::Claude];
+    pub const ALL: [AgentId; 3] = [
+        AgentId::Codex,
+        AgentId::Claude,
+        AgentId::Gemini,
+    ];
 
     pub fn as_str(self) -> &'static str {
         match self {
             AgentId::Codex => "codex",
             AgentId::Claude => "claude",
+            AgentId::Gemini => "gemini",
         }
     }
 
@@ -31,6 +37,7 @@ impl AgentId {
         match self {
             AgentId::Codex => ".codex",
             AgentId::Claude => ".claude",
+            AgentId::Gemini => ".gemini",
         }
     }
 
@@ -38,6 +45,7 @@ impl AgentId {
         match self {
             AgentId::Codex => "Codex",
             AgentId::Claude => "Claude",
+            AgentId::Gemini => "Gemini",
         }
     }
 }

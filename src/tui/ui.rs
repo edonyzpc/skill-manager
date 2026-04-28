@@ -7,7 +7,7 @@ use ratatui::widgets::{
 };
 
 use super::app::{App, InputMode, View};
-use crate::core::{LinkStatus, RootStatus};
+use crate::core::{AgentId, LinkStatus, RootStatus};
 
 const ACCENT: Color = Color::Yellow;
 const BRAND: Color = Color::LightGreen;
@@ -120,29 +120,22 @@ fn render_skills(frame: &mut Frame<'_>, area: Rect, app: &App) {
     };
     let indices = app.filtered_skill_indices();
     let show_project = app.project_path.is_some();
-    let widths = if show_project {
-        vec![
-            Constraint::Length(24),
-            Constraint::Min(24),
-            Constraint::Length(8),
-            Constraint::Length(8),
-            Constraint::Length(8),
-            Constraint::Length(8),
-        ]
-    } else {
-        vec![
-            Constraint::Length(24),
-            Constraint::Min(24),
-            Constraint::Length(8),
-            Constraint::Length(8),
-        ]
-    };
+    let scope_count = if show_project { 2 } else { 1 };
+    let target_column_count = AgentId::ALL.len() * scope_count;
+    let mut widths = vec![Constraint::Length(24), Constraint::Min(24)];
+    widths.extend(std::iter::repeat(Constraint::Length(8)).take(target_column_count));
 
-    let header_cells = if show_project {
-        vec!["Skill", "Description", "Codex G", "Claude G", "Codex P", "Claude P"]
+    let mut header_cells = vec![Cell::from("Skill"), Cell::from("Description")];
+    let scope_suffixes: &[&str] = if show_project {
+        &["G", "P"]
     } else {
-        vec!["Skill", "Description", "Codex G", "Claude G"]
+        &["G"]
     };
+    for suffix in scope_suffixes {
+        for agent in AgentId::ALL {
+            header_cells.push(Cell::from(format!("{} {}", agent.label(), suffix)));
+        }
+    }
     let header = Row::new(header_cells)
         .style(Style::default().fg(ACCENT).add_modifier(Modifier::BOLD))
         .height(1);
@@ -156,10 +149,10 @@ fn render_skills(frame: &mut Frame<'_>, area: Rect, app: &App) {
             let row_selected = row_index == app.selected_skill;
             let mut cells = vec![
                 Cell::from(skill.id.clone()).style(skill_cell_style(row_selected)),
-                Cell::from(shorten(&skill.description, 70)).style(description_cell_style(row_selected)),
+                Cell::from(shorten(&skill.description, 70))
+                    .style(description_cell_style(row_selected)),
             ];
-            let count = if show_project { 4 } else { 2 };
-            for target_index in 0..count {
+            for target_index in 0..target_column_count {
                 let status = records
                     .get(target_index)
                     .map(|record| record.status)
@@ -643,6 +636,7 @@ mod tests {
         let rendered = format!("{buffer:?}");
         assert!(rendered.contains("create-commit"));
         assert!(rendered.contains("Codex G"));
+        assert!(rendered.contains("Gemini G"));
     }
 
     #[test]

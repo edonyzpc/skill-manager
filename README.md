@@ -13,8 +13,10 @@ Agent runtime entries are individual directory symlinks back to that repo skill:
 ```text
 ~/.codex/skills/<skill>  ->  <repo>/skills/<skill>
 ~/.claude/skills/<skill> ->  <repo>/skills/<skill>
+~/.gemini/skills/<skill> ->  <repo>/skills/<skill>
 <project>/.codex/skills/<skill>  ->  <repo>/skills/<skill>
 <project>/.claude/skills/<skill> ->  <repo>/skills/<skill>
+<project>/.gemini/skills/<skill> ->  <repo>/skills/<skill>
 ```
 
 ## Build
