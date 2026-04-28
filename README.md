@@ -31,6 +31,29 @@ The binary is:
 target/release/skill-manager
 ```
 
+## Release
+
+Push a version tag to build and publish GitHub Release artifacts:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow builds:
+
+- `skill-manager-linux-x86_64.tar.gz`
+- `skill-manager-linux-aarch64.tar.gz`
+- `skill-manager-macos-x86_64.tar.gz`
+- `skill-manager-macos-aarch64.tar.gz`
+
+Download the archive that matches your platform from GitHub Releases, then run:
+
+```bash
+tar -xzf skill-manager-linux-x86_64.tar.gz
+./skill-manager-linux-x86_64/skill-manager
+```
+
 ## Run
 
 ```bash
