@@ -4,7 +4,7 @@ SHELL := /usr/bin/env bash
 
 TAG ?=
 
-.PHONY: help check build release release-dispatch release-runs require-tag ensure-tag-format ensure-clean ensure-origin ensure-new-tag ensure-new-remote-tag ensure-remote-tag
+.PHONY: help check build release release-dispatch require-tag ensure-tag-format ensure-clean ensure-origin ensure-new-tag ensure-new-remote-tag ensure-remote-tag
 
 help:
 	@printf "Targets:\n"
@@ -12,7 +12,6 @@ help:
 	@printf "  make build                         Build the local release binary\n"
 	@printf "  make release TAG=v0.1.0            Create and push a release tag\n"
 	@printf "  make release-dispatch TAG=v0.1.0   Trigger the release workflow for an existing remote tag\n"
-	@printf "  make release-runs                  Show recent release workflow runs\n"
 
 check:
 	cargo check --locked
@@ -29,10 +28,6 @@ release-dispatch: require-tag ensure-tag-format ensure-remote-tag
 	@command -v gh >/dev/null || { printf "gh is required for release-dispatch\n" >&2; exit 1; }
 	gh workflow run release.yml -f tag="$(TAG)"
 	@printf "Triggered GitHub release workflow_dispatch for %s\n" "$(TAG)"
-
-release-runs:
-	@command -v gh >/dev/null || { printf "gh is required for release-runs\n" >&2; exit 1; }
-	gh run list --workflow release.yml --limit 5
 
 require-tag:
 	@if [[ -z "$(TAG)" ]]; then \
